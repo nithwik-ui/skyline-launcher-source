@@ -23,6 +23,7 @@ interface Props {
   initialUsername: string;
 }
 const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const lowercaseUsername = (name: string) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 
 export function SkylineSignup({
   formId,
@@ -35,7 +36,7 @@ export function SkylineSignup({
   const skyline = useSkyline();
   const captcha = useAccountChallenge();
   const [step, setStep] = useState<SignupStep>('details');
-  const [username, setUsername] = useState(initialUsername);
+  const [username, setUsername] = useState(() => lowercaseUsername(initialUsername));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -54,7 +55,7 @@ export function SkylineSignup({
   const termsId = useId();
   const codeInput = useRef<HTMLInputElement>(null);
   const name = username.trim();
-  const validName = /^[A-Za-z0-9_]{3,16}$/.test(name);
+  const validName = /^[a-z0-9_]{3,16}$/.test(name);
 
   useEffect(() => {
     if (!validName || step !== 'details') return;
@@ -176,7 +177,7 @@ export function SkylineSignup({
     }
   };
   const hint = !validName
-    ? '3–16 letters, numbers or underscores.'
+    ? '3–16 lowercase letters, numbers or underscores.'
     : availability.name !== name
       ? 'Checking username…'
       : availability.available === true
@@ -212,12 +213,12 @@ export function SkylineSignup({
                     required
                     minLength={3}
                     maxLength={16}
-                    pattern="[A-Za-z0-9_]+"
+                    pattern="[a-z0-9_]+"
                     value={username}
                     disabled={busy}
                     aria-describedby={hintId}
                     onChange={(event) => {
-                      setUsername(event.target.value);
+                      setUsername(lowercaseUsername(event.target.value));
                     }}
                   />
                 )}

@@ -183,8 +183,8 @@ export function SkylineAddServer({
             />
           </label>
           <p className={styles.muted}>
-            Optional. Your Skyline account stays {skyline.username}. This server has its own
-            registration and login rules.
+            Optional. If you already have an account on this server, enter its exact spelling,
+            including capital letters.
           </p>
           <label>
             Description
@@ -268,8 +268,8 @@ function ServerProfile({
         />
       </label>
       <p className={styles.muted}>
-        Skyline account: {skyline.username}. Existing server accounts still require their owner’s
-        login. A different nickname creates a different identity on that server.
+        Joining as <strong>{chosenNickname || skyline.username?.toLowerCase()}</strong>.
+        If you already have an account on this server, match its spelling and capital letters.
       </p>
       <div className={styles.actions}>
         <Button

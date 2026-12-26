@@ -62,7 +62,7 @@ pub fn username(store: &dyn SecretStore, origin: &str) -> Result<Option<String>,
         .ok()
         .filter(|record| record.origin == origin)
         .and_then(|record| record.username)
-        .map(str::to_owned))
+        .map(str::to_ascii_lowercase))
 }
 
 pub fn clear(store: &dyn SecretStore) -> Result<(), String> {
@@ -85,7 +85,7 @@ mod tests {
         assert!(load(&store, origin).unwrap().is_none());
         save(&store, origin, account, "original-fixture-token", "Player").unwrap();
         assert!(load(&store, "https://other.example/").unwrap().is_none());
-        assert_eq!(username(&store, origin).unwrap().as_deref(), Some("Player"));
+        assert_eq!(username(&store, origin).unwrap().as_deref(), Some("player"));
         let (found, token) = load(&store, origin).unwrap().unwrap();
         assert_eq!(found, account);
         assert_eq!(token.as_str(), "original-fixture-token");
