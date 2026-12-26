@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skyline-signup-check"
+description = "Enables the skyline_signup_check command without any pre-configured scope."
+commands.allow = ["skyline_signup_check"]
+
+[[permission]]
+identifier = "deny-skyline-signup-check"
+description = "Denies the skyline_signup_check command without any pre-configured scope."
+commands.deny = ["skyline_signup_check"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skyline-cancel"
+description = "Enables the skyline_cancel command without any pre-configured scope."
+commands.allow = ["skyline_cancel"]
+
+[[permission]]
+identifier = "deny-skyline-cancel"
+description = "Denies the skyline_cancel command without any pre-configured scope."
+commands.deny = ["skyline_cancel"]

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Skyline Launcher",
+  "identifier": "xyz.skylinelauncher.launcher",
+  "version": "1.0.3",
+  "build": {
+    "beforeBuildCommand": "node scripts/check-skyline-production.mjs && npm run build"
+  },
+  "bundle": {
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "Skyline Launcher contributors",
+    "shortDescription": "Skyline launcher for compatible native Rust game clients",
+    "homepage": "https://skylinelauncher.xyz/",
+    "copyright": "Skyline contributors; includes work by Fenek Launcher and Horizon contributors. See bundled licenses and source notices.",
+    "longDescription": "Skyline manages supported native Rust game clients, installations and worlds. Based on open-source work by Fenek Launcher and Horizon. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.",
+    "resources": {
+      "resources/tools/horizon-launcher.exe": "tools/horizon-launcher.exe",
+      "resources/licenses/": "licenses/"
+    }
+  },
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: gallery: http://gallery.localhost feed: http://feed.localhost https://files-mods.lapi.sh; media-src https://cdn-mods.lapi.sh; font-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src https://skylinelauncher.xyz"
+    }
+  }
+}

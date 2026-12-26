@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skyline-status"
+description = "Enables the skyline_status command without any pre-configured scope."
+commands.allow = ["skyline_status"]
+
+[[permission]]
+identifier = "deny-skyline-status"
+description = "Denies the skyline_status command without any pre-configured scope."
+commands.deny = ["skyline_status"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skyline-prepare"
+description = "Enables the skyline_prepare command without any pre-configured scope."
+commands.allow = ["skyline_prepare"]
+
+[[permission]]
+identifier = "deny-skyline-prepare"
+description = "Denies the skyline_prepare command without any pre-configured scope."
+commands.deny = ["skyline_prepare"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skyline-mods"
+description = "Enables the skyline_mods command without any pre-configured scope."
+commands.allow = ["skyline_mods"]
+
+[[permission]]
+identifier = "deny-skyline-mods"
+description = "Denies the skyline_mods command without any pre-configured scope."
+commands.deny = ["skyline_mods"]

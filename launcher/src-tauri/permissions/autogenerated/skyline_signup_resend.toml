@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skyline-signup-resend"
+description = "Enables the skyline_signup_resend command without any pre-configured scope."
+commands.allow = ["skyline_signup_resend"]
+
+[[permission]]
+identifier = "deny-skyline-signup-resend"
+description = "Denies the skyline_signup_resend command without any pre-configured scope."
+commands.deny = ["skyline_signup_resend"]

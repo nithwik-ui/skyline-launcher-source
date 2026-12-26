@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skyline-data"
+description = "Enables the skyline_data command without any pre-configured scope."
+commands.allow = ["skyline_data"]
+
+[[permission]]
+identifier = "deny-skyline-data"
+description = "Denies the skyline_data command without any pre-configured scope."
+commands.deny = ["skyline_data"]

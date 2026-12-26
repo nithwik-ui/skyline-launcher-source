@@ -1,0 +1,15 @@
+[package]
+name = "skyline-release-sign"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+minisign = "=0.7.9"
+minisign-verify = "=0.3.2"
+base64 = "0.22.1"
+semver = "1"
+zeroize = "1.9.1"
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skyline-catalog"
+description = "Enables the skyline_catalog command without any pre-configured scope."
+commands.allow = ["skyline_catalog"]
+
+[[permission]]
+identifier = "deny-skyline-catalog"
+description = "Denies the skyline_catalog command without any pre-configured scope."
+commands.deny = ["skyline_catalog"]
