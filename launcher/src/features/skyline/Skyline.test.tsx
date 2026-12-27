@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { SkylineLaunchBar, SkylineProvider, type NativeVersion } from './Skyline';
+import { SkylineServers } from './Screens';
 import { useSkyline } from './context';
 import { snapshotFixture } from '../../test/fixtures';
 import { WelcomeWho } from '../welcome/WelcomeWho';
@@ -93,6 +94,33 @@ it('opens the selected game without a named installation or another session call
     ['skyline_play', { version: '26.4', installation: null, server: undefined }],
   ]);
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+});
+
+it('saves the exact server name and joins from the add-server screen on a fresh setup', async () => {
+  tauri.invoke.mockImplementation((command, args) => {
+    if (command === 'skyline_status') return Promise.resolve({ username: 'SKYLINE', versions: [version] });
+    if (command === 'skyline_catalog') return Promise.resolve([version]);
+    if (command === 'skyline_data' && args.action === 'servers.add') {
+      return Promise.resolve({ id: 'apple-profile' });
+    }
+    if (command === 'skyline_play') return Promise.resolve('Game is open.');
+    return Promise.resolve({ instances: [], servers: [] });
+  });
+  render(<SkylineProvider><SkylineServers snapshot={snapshotFixture()} /></SkylineProvider>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Add a server' }));
+  fireEvent.change(await screen.findByLabelText('Server name'), { target: { value: 'AppleMC' } });
+  fireEvent.change(screen.getByLabelText('Server address'), { target: { value: 'play.applemc.fun' } });
+  fireEvent.change(screen.getByLabelText('Name on this server'), { target: { value: 'Skyline' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add server' }));
+  const join = await screen.findByRole('button', { name: 'Prepare and join' });
+  expect(tauri.invoke).toHaveBeenCalledWith('skyline_data', {
+    action: 'servers.add',
+    payload: { name: 'AppleMC', address: 'play.applemc.fun', description: '', nickname: 'Skyline' },
+  });
+  fireEvent.click(join);
+  expect(tauri.invoke).toHaveBeenCalledWith('skyline_play', {
+    version: '26.4', installation: null, server: 'apple-profile',
+  });
 });
 
 it('signs in from the welcome screen with a verified email address', async () => {

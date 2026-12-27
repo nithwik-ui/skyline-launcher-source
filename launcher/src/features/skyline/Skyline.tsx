@@ -429,7 +429,14 @@ export function SkylineProvider({ children }: { children: ReactNode }) {
 }
 
 export function SkylineProgress() {
-  const { progress, cancel, cancelling } = useSkyline();
+  const { progress, operation, cancel, cancelling } = useSkyline();
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (operation !== 'launch') return;
+    const started = performance.now();
+    const timer = setInterval(() => setElapsed(Math.floor((performance.now() - started) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [operation]);
   if (!progress) return null;
   const { bytes, total, seconds, step } = progress;
   const percent = bytes !== null && total ? Math.floor((100 * bytes) / total) : null;
@@ -446,7 +453,7 @@ export function SkylineProgress() {
         {bytes !== null && total !== null && (
           <small>{percent}% · {mib(bytes)} of {mib(total)} MiB{remaining}</small>
         )}
-        {step !== null && <small>Startup step {step} of 5</small>}
+        {step !== null && <small>Startup step {step} of 5 · {elapsed} sec elapsed</small>}
       </div>
       <Button onClick={() => void cancel()} disabled={cancelling}>Cancel</Button>
     </section>

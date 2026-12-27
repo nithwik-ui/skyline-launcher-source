@@ -4,6 +4,20 @@ use std::path::Path;
 
 const LOWERCASE_PROFILE: &str = "skyline-lowercase-player";
 
+pub(super) fn for_server(username: &str, nickname: Option<&str>) -> Result<String, String> {
+    let Some(nickname) = nickname else {
+        return Ok(username.to_ascii_lowercase());
+    };
+    if !(3..=16).contains(&nickname.len())
+        || !nickname
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+    {
+        return Err("Invalid saved server nickname.".into());
+    }
+    Ok(nickname.to_owned())
+}
+
 pub(super) fn for_launch(
     home: &Path,
     username: &str,
@@ -38,6 +52,13 @@ pub(super) fn for_launch(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn server_profile_defaults_to_lowercase_and_preserves_explicit_spelling() {
+        assert_eq!(for_server("SKYLINE", None).unwrap(), "skyline");
+        assert_eq!(for_server("SKYLINE", Some("Skyline")).unwrap(), "Skyline");
+        assert!(for_server("SKYLINE", Some("invalid name")).is_err());
+    }
 
     #[test]
     fn main_play_uses_lowercase_and_keeps_it_after_creating_a_world() {

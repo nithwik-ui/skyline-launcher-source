@@ -16,11 +16,10 @@ import { SkylineUpdatesSettings } from './UpdatesSettings';
 import { cloudAccountOrigin } from './AccountChallenge';
 
 const themes: Theme[] = ['system', 'light', 'dark'];
-const t = strings.settings;
-
 export function SkylineSettings({
   snapshot,
 }: ComponentProps<typeof import('../settings/SettingsView').SettingsView>) {
+  const t = strings.settings;
   const skyline = useSkyline();
   const [section, setSection] = useState('General');
   const update = useCommand((id: string, patch: SettingsPatch) => ipc.setAppSettings(patch, id));

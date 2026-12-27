@@ -466,8 +466,6 @@ pub fn play(
     }
     fs::create_dir_all(&home)
         .map_err(|err| format!("Cannot create the local game folder. {err}"))?;
-    let player_name =
-        super::player_name::for_launch(&home, &account.username, server_address.is_some())?;
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|err| err.to_string())?
@@ -480,6 +478,8 @@ pub fn play(
     let mut launch = home_command(&build.client, &home);
     launch
         .creation_flags(CREATE_NO_WINDOW)
+        .env("SKYLINE_NATIVE_BRANDING", "1")
+        .env("SKYLINE_VISIBLE_STARTUP", "1")
         .env_remove("HORIZON_OFFLINE_SKIN")
         .env_remove("HORIZON_OFFLINE_SKIN_MODEL");
     if let Some(png) = skin.get("png").and_then(|v| v.as_str()) {
@@ -524,6 +524,8 @@ pub fn play(
             "720",
         ]);
     }
+    let player_name =
+        super::player_name::for_launch(&home, &account.username, server_address.is_some())?;
     launch
         .args(["--name", &player_name])
         .stdin(Stdio::null())
@@ -560,18 +562,21 @@ pub fn play(
             ));
         }
         let output = fs::read_to_string(&log_path).unwrap_or_default();
-        let (step, message) =
-            if output.contains("resources loaded") || output.contains("load collision+motion") {
-                (4, "Starting the game renderer…")
-            } else if output.contains("load pack tables") {
-                (3, "Loading world and resource packs…")
-            } else if output.contains("load facts") || output.contains("load core tables") {
-                (3, "Loading game data…")
-            } else if output.contains("load assets") {
-                (3, "Loading game assets…")
-            } else {
-                (2, "Reading game resources…")
-            };
+        let (step, message) = if output.contains("pipelines ready") {
+            (4, "Opening the game window…")
+        } else if output.contains("resources loaded") {
+            (4, "Starting the game renderer…")
+        } else if output.contains("load items") || output.contains("load collision+motion") {
+            (3, "Finishing game resource setup…")
+        } else if output.contains("load pack tables") || output.contains("load core tables") {
+            (3, "Loading remaining game data…")
+        } else if output.contains("starting the tick's helper threads")
+            || output.contains("load assets")
+        {
+            (3, "Loading game assets and data…")
+        } else {
+            (2, "Starting the Rust client…")
+        };
         if message != reported {
             progress(Update::Launch { message, step });
             reported = message;
@@ -597,9 +602,12 @@ pub fn play(
                     step: 5,
                 });
                 ready(pid);
-                return Ok(
-                    "Game is open. Choose singleplayer or multiplayer in the game menu.".into(),
-                );
+                return Ok(if server_address.is_some() {
+                    "Game is open. Check the game window for the server connection."
+                } else {
+                    "Game is open. Choose singleplayer or multiplayer in the game menu."
+                }
+                .into());
             }
         }
         thread::sleep(Duration::from_millis(350));

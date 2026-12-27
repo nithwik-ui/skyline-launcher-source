@@ -98,18 +98,22 @@ export function SkylineAddServer({
     [description, setDescription] = useState(''),
     [nickname, setNickname] = useState(''),
     [error, setError] = useState<string | null>(null),
-    [saved, setSaved] = useState(false),
+    [saved, setSaved] = useState<string | null>(null),
     [busy, setBusy] = useState(false);
+  const version = skyline.versions.find((item) => item.id === skyline.selected);
+  const canJoin = version && !version.singleplayerOnly &&
+    (version.ready || version.installed || version.downloadable);
   const save = async () => {
+    setError(null);
     setBusy(true);
     try {
-      await data('servers.add', {
+      const { id } = await data<{ id: string }>('servers.add', {
         name,
         address,
         description,
         nickname: nickname.trim() || undefined,
       });
-      setSaved(true);
+      setSaved(id);
     } catch (error) {
       setError(problem(error));
     } finally {
@@ -131,9 +135,15 @@ export function SkylineAddServer({
         </>
       ) : saved ? (
         <div className={styles.intro}>
-          <h3>Server added to Skyline</h3>
-          <p>Your listing is saved under {skyline.username}.</p>
-          <Button onClick={onBack}>Back to servers</Button>
+          <h3>{name.trim()}</h3>
+          <p>Joining as <strong>{nickname.trim() || skyline.username?.toLowerCase()}</strong>.</p>
+          <div className={styles.actions}>
+            <Button variant="primary" disabled={!canJoin || skyline.busy} onClick={() => void skyline.play(saved)}>
+              {version?.ready || version?.installed ? 'Join server' : 'Prepare and join'}
+            </Button>
+            <Button onClick={onBack}>Back to servers</Button>
+          </div>
+          {!canJoin && <p className={styles.muted}>Choose a multiplayer version to join.</p>}
         </div>
       ) : (
         <form
@@ -176,7 +186,7 @@ export function SkylineAddServer({
               maxLength={16}
               minLength={3}
               pattern="[A-Za-z0-9_]+"
-              placeholder={skyline.username ?? 'Your Skyline name'}
+              placeholder={skyline.username?.toLowerCase() ?? 'Your Skyline name'}
               autoCapitalize="none"
               spellCheck={false}
               onChange={(event) => setNickname(event.target.value)}
@@ -233,14 +243,15 @@ function ServerProfile({
     }
   };
   const version = skyline.versions.find((item) => item.id === skyline.selected);
-  const ready = version && !version.singleplayerOnly && (version.ready || version.installed);
+  const ready = version?.ready || version?.installed;
+  const canJoin = version && !version.singleplayerOnly && (ready || version.downloadable);
   const join = async () => {
     if (!validNickname) return;
     setBusy(true);
     try {
       if (changed) {
         await data('servers.profile', { id: server.id, nickname: chosenNickname || null });
-        await reload();
+        void reload();
       }
       await skyline.play(server.id);
     } catch (error) {
@@ -261,7 +272,7 @@ function ServerProfile({
           value={nickname}
           maxLength={16}
           pattern="[A-Za-z0-9_]{3,16}"
-          placeholder={skyline.username ?? 'Skyline name'}
+          placeholder={skyline.username?.toLowerCase() ?? 'Skyline name'}
           autoCapitalize="none"
           spellCheck={false}
           onChange={(event) => setNickname(event.target.value)}
@@ -282,12 +293,12 @@ function ServerProfile({
         </Button>
         <Button
           variant="primary"
-          disabled={!ready || skyline.busy || busy || !validNickname}
+          disabled={!canJoin || skyline.busy || busy || !validNickname}
           onClick={() => {
             void join();
           }}
         >
-          {changed ? 'Save and join' : 'Join server'}
+          {changed ? 'Save and join' : ready ? 'Join server' : 'Prepare and join'}
         </Button>
         <Button
           onClick={() => {
@@ -299,8 +310,8 @@ function ServerProfile({
           Copy address
         </Button>
       </div>
-      {!ready && (
-        <p className={styles.muted}>Choose and prepare a Rust installation before joining.</p>
+      {!canJoin && (
+        <p className={styles.muted}>Choose a multiplayer version to join.</p>
       )}
     </article>
   );
@@ -361,7 +372,7 @@ export function SkylineServers(
         <div>
           <span className={styles.chip}>Skyline communities</span>
           <h3>Find your next adventure.</h3>
-          <p>Browse the public catalog or add a community server with your Skyline account.</p>
+          <p>Add or select a saved server to choose the exact name you join with.</p>
           <div className={styles.actions}>
             <Button
               variant="primary"

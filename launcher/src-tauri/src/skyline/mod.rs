@@ -764,26 +764,7 @@ pub async fn skyline_play<R: tauri::Runtime>(
     );
     tauri::async_runtime::spawn_blocking(move || {
         let progress = |update: Update<'_>| operation::emit(&app, update);
-        let mut build = match runtime::load_build(&version) {
-            Ok(build) => build,
-            Err(_) => {
-                releases::prepare(
-                    &version,
-                    &minecraft_folder("")?,
-                    None,
-                    None,
-                    &operation,
-                    &progress,
-                )?;
-                runtime::load_build(&version)?
-            }
-        };
         operation.check()?;
-        let _preparation = activity::GameActivity::preparing();
-        progress(Update::Launch {
-            message: "Checking your Skyline account…",
-            step: 1,
-        });
         let fetch = |action, id: &str| {
             runtime::api(
                 "/api/desktop/data",
@@ -791,36 +772,58 @@ pub async fn skyline_play<R: tauri::Runtime>(
                 Some(token.as_str()),
             )
         };
-        let (mut account, skin, saved_installation, saved_server) = std::thread::scope(|scope| {
-            let saved_installation = installation.as_deref().map(|id| {
-                let fetch = &fetch;
-                scope.spawn(move || fetch("instances.get", id))
-            });
-            let saved_server = server.as_deref().map(|id| {
-                let fetch = &fetch;
-                scope.spawn(move || fetch("servers.get", id))
-            });
-            let skin = scope.spawn(|| runtime::launch_skin(token.as_str()));
-            let account = runtime::account_for(token.as_str(), &version)?;
-            let saved_installation = saved_installation
-                .map(|task| {
-                    task.join()
-                        .map_err(|_| "Could not read the Skyline installation.")?
-                })
-                .transpose()?;
-            let saved_server = saved_server
-                .map(|task| {
-                    task.join()
-                        .map_err(|_| "Could not read the saved Skyline server.")?
-                })
-                .transpose()?;
-            Ok::<_, String>((
-                account,
-                skin.join().unwrap_or_default(),
-                saved_installation,
-                saved_server,
-            ))
-        })?;
+        // Resolve the online profile while the local build is checked or prepared.
+        let (mut build, mut account, skin, saved_installation, saved_server) =
+            std::thread::scope(|scope| {
+                let account = scope.spawn(|| runtime::account_for(token.as_str(), &version));
+                let saved_installation = installation.as_deref().map(|id| {
+                    let fetch = &fetch;
+                    scope.spawn(move || fetch("instances.get", id))
+                });
+                let saved_server = server.as_deref().map(|id| {
+                    let fetch = &fetch;
+                    scope.spawn(move || fetch("servers.get", id))
+                });
+                let skin = scope.spawn(|| runtime::launch_skin(token.as_str()));
+                let build = match runtime::load_build(&version) {
+                    Ok(build) => build,
+                    Err(_) => {
+                        releases::prepare(
+                            &version,
+                            &minecraft_folder("")?,
+                            None,
+                            None,
+                            &operation,
+                            &progress,
+                        )?;
+                        runtime::load_build(&version)?
+                    }
+                };
+                operation.check()?;
+                let account = account
+                    .join()
+                    .map_err(|_| "Could not read the Skyline account.")??;
+                let saved_installation = saved_installation
+                    .map(|task| {
+                        task.join()
+                            .map_err(|_| "Could not read the Skyline installation.")?
+                    })
+                    .transpose()?;
+                let saved_server = saved_server
+                    .map(|task| {
+                        task.join()
+                            .map_err(|_| "Could not read the saved Skyline server.")?
+                    })
+                    .transpose()?;
+                Ok::<_, String>((
+                    build,
+                    account,
+                    skin.join().unwrap_or_default(),
+                    saved_installation,
+                    saved_server,
+                ))
+            })?;
+        let _preparation = activity::GameActivity::preparing();
         operation.check()?;
         if let Some(saved) = saved_installation {
             if saved.get("version").and_then(|v| v.as_str()) != Some(version.as_str()) {
@@ -854,16 +857,10 @@ pub async fn skyline_play<R: tauri::Runtime>(
                 .ok_or("Invalid saved server address.")?
                 .to_owned();
             let profile_id = uuid::Uuid::parse_str(id).map_err(|_| "Invalid server profile.")?;
-            if let Some(nickname) = profile.get("nickname").and_then(|value| value.as_str()) {
-                if !(3..=16).contains(&nickname.len())
-                    || !nickname
-                        .bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || c == b'_')
-                {
-                    return Err("Invalid saved server nickname.".into());
-                }
-                account.username = nickname.to_owned();
-            }
+            account.username = player_name::for_server(
+                &account.username,
+                profile.get("nickname").and_then(|value| value.as_str()),
+            )?;
             home = server_profile::home(&home, &profile_id, &account.username)?;
             Some(address)
         } else {
