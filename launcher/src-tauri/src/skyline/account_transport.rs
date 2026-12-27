@@ -60,7 +60,16 @@ pub fn is_challenge_url(url: &Url) -> bool {
 
 // Called from blocking command workers, never from the UI's async event loop.
 pub fn post(path: &str, body: Value, token: Option<&str>) -> Result<Value, String> {
-    let (status, value) = post_response(path, body, token)?;
+    post_with_timeout(path, body, token, Duration::from_secs(20))
+}
+
+pub(super) fn post_with_timeout(
+    path: &str,
+    body: Value,
+    token: Option<&str>,
+    timeout: Duration,
+) -> Result<Value, String> {
+    let (status, value) = request(path, body, token, timeout)?;
     if !status.is_success() {
         return Err(value
             .get("error")
@@ -77,6 +86,15 @@ pub fn post_response(
     body: Value,
     token: Option<&str>,
 ) -> Result<(reqwest::StatusCode, Value), String> {
+    request(path, body, token, Duration::from_secs(20))
+}
+
+fn request(
+    path: &str,
+    body: Value,
+    token: Option<&str>,
+    timeout: Duration,
+) -> Result<(reqwest::StatusCode, Value), String> {
     if !path.starts_with("/api/desktop/") || path.contains(['?', '#', '\r', '\n']) {
         return Err("Invalid Skyline account operation.".into());
     }
@@ -92,7 +110,6 @@ pub fn post_response(
                 .https_only(true)
                 .redirect(reqwest::redirect::Policy::none())
                 .connect_timeout(Duration::from_secs(10))
-                .timeout(Duration::from_secs(20))
                 .user_agent(concat!("SkylineLauncher/", env!("CARGO_PKG_VERSION")))
                 .build()
                 .map_err(|_| "The secure Skyline account connection could not be created.")
@@ -101,7 +118,7 @@ pub fn post_response(
         .map_err(|error| *error)?;
     let token = token.map(str::to_owned);
     tauri::async_runtime::block_on(async move {
-        let mut request = client.post(url).json(&body);
+        let mut request = client.post(url).json(&body).timeout(timeout);
         if let Some(token) = token {
             request = request.bearer_auth(token);
         }

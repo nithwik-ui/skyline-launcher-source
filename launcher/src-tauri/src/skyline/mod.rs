@@ -9,6 +9,7 @@ mod runtime;
 mod server_profile;
 mod session_vault;
 mod sound_assets;
+mod startup_cache;
 pub(crate) mod storage;
 mod worlds;
 
@@ -515,13 +516,22 @@ pub async fn skyline_sign_in(
     password: String,
     captcha_token: Option<String>,
 ) -> Result<String, String> {
-    if !(3..=16).contains(&username.len())
-        || !username
+    let username = username.trim().to_owned();
+    let valid_name = (3..=16).contains(&username.len())
+        && username
             .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || c == b'_')
-        || !(12..=128).contains(&password.encode_utf16().count())
-    {
-        return Err("Enter your Skyline username and password.".into());
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_');
+    let valid_email = username.encode_utf16().count() <= 254
+        && username.split_once('@').is_some_and(|(local, domain)| {
+            !local.is_empty()
+                && domain.contains('.')
+                && !domain.contains('@')
+                && !username
+                    .chars()
+                    .any(|c| c.is_whitespace() || c.is_control())
+        });
+    if !(valid_name || valid_email) || !(12..=128).contains(&password.encode_utf16().count()) {
+        return Err("Enter your Skyline username or email and password.".into());
     }
     let _refresh = state.refresh.lock().await;
     let secret = Zeroizing::new(password);
@@ -732,6 +742,13 @@ pub async fn skyline_play<R: tauri::Runtime>(
 ) -> Result<String, String> {
     let guard = Operation::start(&state.operation)?;
     let operation = guard.operation.clone();
+    operation::emit(
+        &app,
+        Update::Launch {
+            message: "Checking your Skyline sign-in…",
+            step: 1,
+        },
+    );
     let (_, token) = operation_credentials(&state, &operation).await?;
     let app_state = app.state::<crate::state::AppState>();
     let permit = Arc::new(
@@ -766,32 +783,50 @@ pub async fn skyline_play<R: tauri::Runtime>(
             message: "Checking your Skyline account…",
             step: 1,
         });
-        let (account, skin) = std::thread::scope(|scope| {
-            let skin = scope.spawn(|| {
-                runtime::api(
-                    "/api/desktop/data",
-                    serde_json::json!({"action":"skin.get","payload":{}}),
-                    Some(token.as_str()),
-                )
-            });
-            let account = runtime::account_for(token.as_str(), &version);
-            (
-                account,
-                skin.join().ok().and_then(Result::ok).unwrap_or_default(),
-            )
-        });
-        let mut account = account?;
-        operation.check()?;
-        if let Some(ref id) = installation {
-            let saved = runtime::api(
+        let fetch = |action, id: &str| {
+            runtime::api(
                 "/api/desktop/data",
-                serde_json::json!({"action":"instances.get","payload":{"id":id}}),
+                serde_json::json!({"action":action,"payload":{"id":id}}),
                 Some(token.as_str()),
-            )?;
+            )
+        };
+        let (mut account, skin, saved_installation, saved_server) = std::thread::scope(|scope| {
+            let saved_installation = installation.as_deref().map(|id| {
+                let fetch = &fetch;
+                scope.spawn(move || fetch("instances.get", id))
+            });
+            let saved_server = server.as_deref().map(|id| {
+                let fetch = &fetch;
+                scope.spawn(move || fetch("servers.get", id))
+            });
+            let skin = scope.spawn(|| runtime::launch_skin(token.as_str()));
+            let account = runtime::account_for(token.as_str(), &version)?;
+            let saved_installation = saved_installation
+                .map(|task| {
+                    task.join()
+                        .map_err(|_| "Could not read the Skyline installation.")?
+                })
+                .transpose()?;
+            let saved_server = saved_server
+                .map(|task| {
+                    task.join()
+                        .map_err(|_| "Could not read the saved Skyline server.")?
+                })
+                .transpose()?;
+            Ok::<_, String>((
+                account,
+                skin.join().unwrap_or_default(),
+                saved_installation,
+                saved_server,
+            ))
+        })?;
+        operation.check()?;
+        if let Some(saved) = saved_installation {
             if saved.get("version").and_then(|v| v.as_str()) != Some(version.as_str()) {
                 return Err("The selected installation uses another Rust version.".into());
             }
         }
+        let default_client = build.client.clone();
         if let Some(ref id) = installation {
             if let Some(program) = releases::program_for(id, &version)? {
                 build.client = program;
@@ -805,16 +840,12 @@ pub async fn skyline_play<R: tauri::Runtime>(
             )?),
             _ => None,
         };
+        let default_home = runtime::instance_folder(&account.storage_key(), &version)?;
         let mut home = match native_home.clone() {
             Some(path) => path,
-            None => runtime::instance_folder(&account.storage_key(), &version)?,
+            None => default_home.clone(),
         };
-        let server_address = if let Some(ref id) = server {
-            let profile = runtime::api(
-                "/api/desktop/data",
-                serde_json::json!({"action":"servers.get","payload":{"id":id}}),
-                Some(token.as_str()),
-            )?;
+        let server_address = if let (Some(id), Some(profile)) = (server.as_deref(), saved_server) {
             let address = profile
                 .get("address")
                 .and_then(|value| value.as_str())
@@ -837,6 +868,12 @@ pub async fn skyline_play<R: tauri::Runtime>(
         } else {
             None
         };
+        operation.check()?;
+        let share_startup_cache = build.client == default_client && home != default_home;
+        if share_startup_cache {
+            startup_cache::seed(&default_home, &home);
+        }
+        let cache_home = home.clone();
         let icon = runtime::game_icon(&build, &home);
         let lifecycle = app.clone();
         let presence_owner = account.storage_key();
@@ -856,6 +893,8 @@ pub async fn skyline_play<R: tauri::Runtime>(
                 let icon = icon.clone();
                 let presence_owner = presence_owner.clone();
                 let presence_version = presence_version.clone();
+                let cache_home = cache_home.clone();
+                let default_home = default_home.clone();
                 let game_activity = activity::GameActivity::running();
                 std::thread::spawn(move || {
                     let _permit = play_permit;
@@ -891,6 +930,9 @@ pub async fn skyline_play<R: tauri::Runtime>(
                         {
                             icon.apply(pid.as_u32());
                         }
+                    }
+                    if share_startup_cache {
+                        startup_cache::seed(&cache_home, &default_home);
                     }
                     if let Some(window) = app.get_webview_window("main") {
                         let _ = window.show();

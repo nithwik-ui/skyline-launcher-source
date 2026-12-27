@@ -89,7 +89,7 @@ export function WelcomeWho({ onNext }: { snapshot: AppSnapshot; onNext: () => vo
       <p className={styles.lead}>
         {signingUp
           ? 'One account for the Skyline launcher and website.'
-          : 'Use your Skyline username and password. The same account works on the website.'}
+          : 'Use your Skyline username or email and password.'}
       </p>
       {signingUp ? (
         <SkylineSignup
@@ -114,7 +114,7 @@ export function WelcomeWho({ onNext }: { snapshot: AppSnapshot; onNext: () => vo
           ) : (
             <>
               <label>
-                Skyline username
+                Skyline username or email
                 <input
                   className={forms.input}
                   autoComplete="username"
@@ -122,8 +122,7 @@ export function WelcomeWho({ onNext }: { snapshot: AppSnapshot; onNext: () => vo
                   spellCheck={false}
                   required
                   minLength={3}
-                  maxLength={16}
-                  pattern="[A-Za-z0-9_]+"
+                  maxLength={254}
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value);

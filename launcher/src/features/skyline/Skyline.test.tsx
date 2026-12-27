@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { SkylineLaunchBar, SkylineProvider, type NativeVersion } from './Skyline';
 import { useSkyline } from './context';
 import { snapshotFixture } from '../../test/fixtures';
+import { WelcomeWho } from '../welcome/WelcomeWho';
 
 const tauri = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -92,4 +93,23 @@ it('opens the selected game without a named installation or another session call
     ['skyline_play', { version: '26.4', installation: null, server: undefined }],
   ]);
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+});
+
+it('signs in from the welcome screen with a verified email address', async () => {
+  tauri.invoke.mockImplementation((command) => {
+    if (command === 'skyline_status') return Promise.resolve({ username: null, versions: [version] });
+    if (command === 'skyline_catalog') return Promise.resolve([version]);
+    if (command === 'skyline_sign_in') return Promise.resolve('player');
+    return Promise.resolve({ instances: [] });
+  });
+  const onNext = vi.fn();
+  render(<SkylineProvider><WelcomeWho snapshot={snapshotFixture()} onNext={onNext} /></SkylineProvider>);
+  const email = await screen.findByLabelText('Skyline username or email');
+  fireEvent.change(email, { target: { value: 'player@example.invalid' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'fixture-password' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in and continue' }));
+  await waitFor(() => expect(onNext).toHaveBeenCalledOnce());
+  expect(tauri.invoke).toHaveBeenCalledWith('skyline_sign_in', {
+    username: 'player@example.invalid', password: 'fixture-password', captchaToken: undefined,
+  });
 });

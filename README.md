@@ -16,10 +16,10 @@ For a local build, see [Windows build instructions](launcher/SKYLINE_BUILD.md). 
 
 ## Code signing policy
 
-Skyline is applying for free code signing from SignPath Foundation. The signing service is pending approval.
+Skyline is arranging Windows installer code signing. The verified publisher will be listed on the website when a signed release is available.
 
 The maintainer account [nithwik-ui](https://github.com/nithwik-ui) owns this source repository and reviews launcher releases. This repository provides the GitHub-hosted build used to review the installer. Release downloads are published at the Skyline website.
 
-After SignPath approves the project, create the [NSIS artifact configuration](build/signpath-nsis.xml) in SignPath. Set `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, and `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` as GitHub repository variables. Store the SignPath submitter token as the repository secret `SIGNPATH_API_TOKEN`. Running the workflow from `main` with **Request signing** submits its installer artifact for manual release approval in SignPath.
+The optional SignPath integration requires account approval. To configure it, create the [NSIS artifact configuration](build/signpath-nsis.xml) in SignPath. Set `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, and `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` as GitHub repository variables. Store the SignPath submitter token as the repository secret `SIGNPATH_API_TOKEN`. Running the workflow from `main` with **Request signing** submits its installer artifact for manual release approval in SignPath.
 
 Skyline is an independent project and is unaffiliated with Mojang or Microsoft.

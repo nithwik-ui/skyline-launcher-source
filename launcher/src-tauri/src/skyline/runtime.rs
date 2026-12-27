@@ -116,6 +116,21 @@ pub fn api(
     local_api(path, body, token)
 }
 
+pub fn launch_skin(token: &str) -> serde_json::Value {
+    let body = serde_json::json!({"action":"skin.get","payload":{}});
+    let result = match super::account_transport::is_cloud() {
+        Ok(true) => super::account_transport::post_with_timeout(
+            "/api/desktop/data",
+            body,
+            Some(token),
+            Duration::from_secs(2),
+        ),
+        Ok(false) => local_api("/api/desktop/data", body, Some(token)),
+        Err(_) => return serde_json::Value::Null,
+    };
+    result.unwrap_or_default()
+}
+
 #[cfg(not(debug_assertions))]
 fn local_api(_: &str, _: serde_json::Value, _: Option<&str>) -> Result<serde_json::Value, String> {
     Err("Local test accounts are unavailable in a production package.".into())
