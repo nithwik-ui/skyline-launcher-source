@@ -6,7 +6,7 @@ import { Field } from '../../components/Field';
 import { Segmented } from '../../components/Segmented';
 import forms from '../../components/forms.module.css';
 import { ipc } from '../../lib/ipc';
-import { LANGUAGES } from '../../lib/strings';
+import { LANGUAGES, numberLocale, strings } from '../../lib/strings';
 import { useCommand } from '../../lib/useCommand';
 import type { SettingsPatch, Theme } from '../../lib/contracts';
 import original from '../settings/SettingsView.module.css';
@@ -15,17 +15,28 @@ import styles from './Skyline.module.css';
 import { SkylineUpdatesSettings } from './UpdatesSettings';
 import { cloudAccountOrigin } from './AccountChallenge';
 
+const themes: Theme[] = ['system', 'light', 'dark'];
+const t = strings.settings;
+
 export function SkylineSettings({
   snapshot,
 }: ComponentProps<typeof import('../settings/SettingsView').SettingsView>) {
   const skyline = useSkyline();
   const [section, setSection] = useState('General');
   const update = useCommand((id: string, patch: SettingsPatch) => ipc.setAppSettings(patch, id));
+  const labels = {
+    General: t.sections.general,
+    Game: t.sections.game,
+    Updates: strings.updates.settings.title,
+    Account: strings.nav.account,
+    Privacy: t.sections.privacy,
+  };
+  const sections = ['General', 'Game', 'Updates', 'Account', 'Privacy'] as const;
   return (
-    <Screen title="Settings">
+    <Screen title={t.title}>
       <div className={original.layout}>
-        <nav className={original.subnav} aria-label="Settings sections">
-          {['General', 'Game', 'Updates', 'Account', 'Privacy'].map((name) => (
+        <nav className={original.subnav} aria-label={t.sectionsLabel}>
+          {sections.map((name) => (
             <button
               key={name}
               type="button"
@@ -36,7 +47,7 @@ export function SkylineSettings({
                 setSection(name);
               }}
             >
-              {name}
+              {labels[name]}
             </button>
           ))}
         </nav>
@@ -44,37 +55,33 @@ export function SkylineSettings({
           {section === 'Updates' && <SkylineUpdatesSettings snapshot={snapshot} />}
           {section === 'General' && (
             <section className={styles.intro}>
-              <h3>Appearance and language</h3>
+              <h3>{new Intl.ListFormat(numberLocale()).format([t.theme, t.sections.language])}</h3>
               <div className={styles.editorForm}>
-                <Field label="Theme">
+                <Field label={t.theme}>
                   {() => (
                     <Segmented
-                      label="Theme"
+                      label={t.theme}
                       value={snapshot.settings.theme}
-                      options={(['system', 'light', 'dark'] as Theme[]).map((value) => ({
+                      options={themes.map((value) => ({
                         value,
-                        label:
-                          value === 'system'
-                            ? 'Match system'
-                            : value === 'light'
-                              ? 'Light'
-                              : 'Dark',
+                        label: t.themes[value],
                       }))}
-                      disabled={update.pending}
+                      pending={update.pending}
                       onChange={(theme) => {
                         void update.run({ theme });
                       }}
                     />
                   )}
                 </Field>
-                <Field label="Language">
+                <Field label={t.sections.language}>
                   {(props) => (
                     <select
                       {...props}
                       className={forms.select}
                       value={snapshot.settings.language}
+                      aria-busy={update.pending || undefined}
                       onChange={(e) => {
-                        void update.run({ language: e.target.value });
+                        if (!update.pending) void update.run({ language: e.target.value });
                       }}
                     >
                       {LANGUAGES.map((item) => (
