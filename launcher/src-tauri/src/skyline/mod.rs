@@ -4,6 +4,7 @@ mod activity;
 mod client_delivery;
 mod client_package;
 mod operation;
+mod player_name;
 pub(crate) mod releases;
 mod runtime;
 mod server_profile;

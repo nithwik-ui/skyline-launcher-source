@@ -466,6 +466,8 @@ pub fn play(
     }
     fs::create_dir_all(&home)
         .map_err(|err| format!("Cannot create the local game folder. {err}"))?;
+    let player_name =
+        super::player_name::for_launch(&home, &account.username, server_address.is_some())?;
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|err| err.to_string())?
@@ -523,7 +525,7 @@ pub fn play(
         ]);
     }
     launch
-        .args(["--name", &account.username])
+        .args(["--name", &player_name])
         .stdin(Stdio::null())
         .stdout(log)
         .stderr(stderr);
