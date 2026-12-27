@@ -83,8 +83,7 @@ pub enum InstallKind {
     Flatpak,
     /// Unbundled Linux install managed externally (e.g. AUR / system package).
     External,
-    /// A phone that got the APK from an app store (IzzyOnDroid, RuStore, …), which then
-    /// brings its updates.
+    /// A Microsoft Store package or an APK that gets updates from its app store.
     Store,
 }
 
@@ -140,9 +139,20 @@ pub fn current_install_kind() -> InstallKind {
 fn from_store() -> bool {
     phone::from_store()
 }
-#[cfg(not(target_os = "android"))]
+#[cfg(windows)]
+fn from_store() -> bool {
+    windows_store_package()
+}
+#[cfg(not(any(target_os = "android", windows)))]
 fn from_store() -> bool {
     false
+}
+
+#[cfg(windows)]
+pub(crate) fn windows_store_package() -> bool {
+    // Only the Store packaging script places this file beside the launcher.
+    std::env::current_exe()
+        .is_ok_and(|exe| exe.with_file_name("skyline-microsoft-store.txt").is_file())
 }
 
 /// Whether this install receives binary updates from an external store or package

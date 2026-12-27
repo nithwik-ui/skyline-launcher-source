@@ -71,6 +71,28 @@ packaging fails, `tauri bundle --config src-tauri/tauri.production.conf.json
 --bundles nsis --no-binary-patching` reuses the already built, NSIS-patched binary;
 it does not recompile Rust. Use the same build environment and target directory.
 
+## Microsoft Store MSIX
+
+Build the production Windows x64 installer from the same source revision, then
+run the Store packaging script with 7-Zip and the Windows SDK's MakeAppx:
+
+```powershell
+./scripts/package-skyline-store.ps1 -Installer $installer -MakeAppx $makeAppx `
+  -SevenZip $sevenZip -OutputDirectory $storeOutput -IdentityName $identityName `
+  -Publisher $publisher -PublisherDisplayName $publisherDisplayName
+```
+
+Take the three identity values from **Product identity** in Partner Center.
+The script packages the launcher, the WebView2 loader, the bundled Horizon helper
+and their notices. The launcher detects the Store package and uses the Store
+for launcher updates. Microsoft signs the submitted package after certification.
+
+For certification, disclose the Skyline account requirement and give reviewers
+steps for preparing matching resources from an authorized Minecraft installation.
+Describe the game-version and add-on downloads in the certification notes so
+Microsoft can assess the distribution flow. The public website can link to the
+Store listing after approval.
+
 ## Focused checks
 
 ```powershell

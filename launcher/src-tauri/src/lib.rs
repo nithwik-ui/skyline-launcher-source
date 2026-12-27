@@ -859,6 +859,18 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             Some(applied.stats_turned_off)
         })
         .unwrap_or(false);
+    #[cfg(windows)]
+    let installer_turned_stats_off = installer_turned_stats_off
+        || (state.settings_is_new()
+            && crate::update::windows_store_package()
+            && setup_choices::apply(
+                &state,
+                &setup_choices::Choices {
+                    stats_off: true,
+                    ..Default::default()
+                },
+            )
+            .stats_turned_off);
     // Debug builds only: Firebase Test Lab (`LabPlay.kt`) leaves `files/lab-play`
     // alongside `install-choices.json`; keep statistics off even if config dir differs.
     #[cfg(debug_assertions)]

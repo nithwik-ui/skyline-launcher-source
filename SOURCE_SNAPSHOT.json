@@ -1,10 +1,10 @@
 {
   "version": "1.0.3",
-  "sourceCommit": "6c3c59f397bacc9e602781a13cef6ed1a368b900",
+  "sourceCommit": "87cb93dc1e333b750cb47d81567300565e929550",
   "upstream": {
     "repository": "https://github.com/fenekdeploy/launcher",
     "commit": "89896fb00bdf8ad623f10931a90fb6f0faeaa51b"
   },
-  "sourceArchiveSha256": "e773e400b40825c6c0c8bf73f66a37abc875bc21a23534ee71bee58ee6939fc2",
-  "launcherSourceFiles": 4239
+  "sourceArchiveSha256": "c7ff40aad0dcbf23c457692ed9a4658cc0ba05a9f9fdcdd005ec9bf75ffbc5b0",
+  "launcherSourceFiles": 4240
 }

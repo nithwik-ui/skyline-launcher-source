@@ -19,64 +19,72 @@ export function SkylineUpdatesSettings({ snapshot }: { snapshot: AppSnapshot }) 
     <>
       <section className={styles.intro}>
         <h3>Launcher updates</h3>
-        <p>Receive Skyline improvements, fixes and release notes through the launcher.</p>
-        {!snapshot.update.configured && (
-          <Notice tone="info">
-            Skyline’s signed update feed is being prepared for the first production release.
-            Automatic installation is unavailable in this build.
-          </Notice>
+        {snapshot.update.installKind === 'store' ? (
+          <p>Microsoft Store delivers updates to this copy of Skyline Launcher.</p>
+        ) : (
+          <>
+            <p>Receive Skyline improvements, fixes and release notes through the launcher.</p>
+            {!snapshot.update.configured && (
+              <Notice tone="info">
+                Skyline’s signed update feed is being prepared for the first production release.
+                Automatic installation is unavailable in this build.
+              </Notice>
+            )}
+            <div className={styles.editorForm}>
+              <Field label="Update preference">
+                {(props) => (
+                  <select
+                    {...props}
+                    className={forms.select}
+                    value={snapshot.settings.updateMode}
+                    disabled={save.pending}
+                    onChange={(event) => {
+                      void save.run({ updateMode: event.target.value as UpdateMode });
+                    }}
+                  >
+                    <option value="auto">Download updates automatically</option>
+                    <option value="notify">Notify me before downloading</option>
+                    <option value="off">Turn off automatic checks</option>
+                  </select>
+                )}
+              </Field>
+              <Field label="Release channel">
+                {(props) => (
+                  <select
+                    {...props}
+                    className={forms.select}
+                    value={snapshot.settings.updateChannel}
+                    disabled={save.pending}
+                    onChange={(event) => {
+                      void save.run({ updateChannel: event.target.value as UpdateChannel });
+                    }}
+                  >
+                    <option value="stable">Stable</option>
+                    <option value="beta">Beta · preview releases</option>
+                  </select>
+                )}
+              </Field>
+            </div>
+            <div className={styles.actions}>
+              <Button
+                disabled={!snapshot.update.configured || check.pending || skyline.busy}
+                onClick={() => {
+                  void check.run();
+                }}
+              >
+                {check.pending ? 'Checking…' : 'Check for launcher updates'}
+              </Button>
+            </div>
+            <p className={styles.muted}>
+              Downloaded updates are verified before installation. Finish playing before restarting
+              the launcher to update.
+            </p>
+            <UpdatePanel update={snapshot.update} />
+            {(save.error || check.error) && (
+              <Notice tone="danger">{save.error ?? check.error}</Notice>
+            )}
+          </>
         )}
-        <div className={styles.editorForm}>
-          <Field label="Update preference">
-            {(props) => (
-              <select
-                {...props}
-                className={forms.select}
-                value={snapshot.settings.updateMode}
-                disabled={save.pending}
-                onChange={(event) => {
-                  void save.run({ updateMode: event.target.value as UpdateMode });
-                }}
-              >
-                <option value="auto">Download updates automatically</option>
-                <option value="notify">Notify me before downloading</option>
-                <option value="off">Turn off automatic checks</option>
-              </select>
-            )}
-          </Field>
-          <Field label="Release channel">
-            {(props) => (
-              <select
-                {...props}
-                className={forms.select}
-                value={snapshot.settings.updateChannel}
-                disabled={save.pending}
-                onChange={(event) => {
-                  void save.run({ updateChannel: event.target.value as UpdateChannel });
-                }}
-              >
-                <option value="stable">Stable</option>
-                <option value="beta">Beta · preview releases</option>
-              </select>
-            )}
-          </Field>
-        </div>
-        <div className={styles.actions}>
-          <Button
-            disabled={!snapshot.update.configured || check.pending || skyline.busy}
-            onClick={() => {
-              void check.run();
-            }}
-          >
-            {check.pending ? 'Checking…' : 'Check for launcher updates'}
-          </Button>
-        </div>
-        <p className={styles.muted}>
-          Downloaded updates are verified before installation. Finish playing before restarting the
-          launcher to update.
-        </p>
-        <UpdatePanel update={snapshot.update} />
-        {(save.error || check.error) && <Notice tone="danger">{save.error ?? check.error}</Notice>}
       </section>
       <section className={styles.intro}>
         <h3>Rust game builds</h3>

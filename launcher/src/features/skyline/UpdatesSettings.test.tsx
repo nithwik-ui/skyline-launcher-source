@@ -19,6 +19,21 @@ function commands() {
 }
 
 describe('Skyline update controls', () => {
+  it('shows Store-managed updates without offering self-installation', () => {
+    commands();
+    const snapshot = snapshotFixture();
+    render(
+      <SkylineUpdatesSettings
+        snapshot={{
+          ...snapshot,
+          update: { ...snapshot.update, configured: false, installKind: 'store' },
+        }}
+      />,
+    );
+    expect(screen.getByText(/Microsoft Store delivers updates/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check for launcher updates' })).toBeNull();
+  });
+
   it('explains an unconfigured feed and disables a check rather than claiming success', () => {
     commands();
     const snapshot = snapshotFixture();
